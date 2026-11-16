@@ -2,16 +2,17 @@
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 
+// g++-16 -std=c++20 -O2 -fopenmp mainfin.cpp
+// g++-16 -std=c++20 -O3 -fopenmp mainfin.cpp
+// g++-16 -std=c++20 -O2 -march=native -fopenmp mainfin.cpp
+// g++-16 -std=c++20 -O3 -march=native -fopenmp mainfin.cpp
+// no major differences from what i can tell ...
+
 // standard library
 #include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
-#include <limits>
-#include <memory>
-#include <ranges>
-#include <tuple>
-#include <vector>
 
 // linear algebra
 #include "linalg.h"
@@ -40,7 +41,7 @@ constexpr bool ELLIPTICAL_CONCENTRATOR = false;
 
 // source and target
 constexpr bool FLAT_SOURCE = true;
-constexpr bool FLAT_TARGET = false;
+constexpr bool FLAT_TARGET = true;
 constexpr bool IGNORE_SOURCE = true;
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -1367,7 +1368,7 @@ int main(int argc, char* argv[]) {
 
         // input
         const bool inv(false);
-        const float_type f1(1), L(30), f2(1), da(0.000001), a_max(76 * DEG_TO_RAD), w(1), hl(f1 / 1000);
+        const float_type f1(1), L(2), f2(1), da(0.05), a_max(90 * DEG_TO_RAD), w(1), hl(f1 / 1000);
         file.open(outputDataPath + "input.csv");
         file << FLAT_SOURCE << "," << FLAT_TARGET << "," << inv << "," << hl << "," << f1 << "," << L << "," << f2 << "," << da << "," << a_max * RAD_TO_DEG << "," << w << "\n";
         file.close();
@@ -1405,37 +1406,37 @@ int main(int argc, char* argv[]) {
         }
 
         // source rays
-        design.traceSourceRays(outputDataPath, 1);
+        // design.traceSourceRays(outputDataPath, 1);
 
         // phase
-        // design.tracePhaseSpace(outputDataPath, 100000);
+        design.tracePhaseSpace(outputDataPath, 100000);
 
         // hits
-        // const int numberOfDesigns = 20;
-        // std::vector<Design> designs(numberOfDesigns);
-        // std::vector<LineSegment> flatTargets;
-        // std::vector<Circle> cylindricalTargets;
-        // float_type increment = 2 * hl / numberOfDesigns;
-        // if (FLAT_SOURCE && !FLAT_TARGET) increment /= PI;
-        // else if (!FLAT_SOURCE && FLAT_TARGET) increment *= PI;
-        // for (int i = 0; i < numberOfDesigns; ++i) {
-        //     if (FLAT_TARGET) flatTargets.emplace_back(Type::TARGET, float_vec(0, -(i + 1) * increment), float_vec(0, (i + 1) * increment), float_vec(1, 0), float_vec(1, 0));
-        //     else cylindricalTargets.emplace_back(Type::TARGET, float_vec(0, 0), (i + 1) * increment);
-        // }
-        // for (int i = 0; i < numberOfDesigns; ++i) {
-        //     if (FLAT_SOURCE) designs[i].addGeometry(&flatSource);
-        //     else designs[i].addGeometry(&cylindricalSource);
-        //     if (FLAT_TARGET) designs[i].addGeometry(&flatTargets[i]);
-        //     else designs[i].addGeometry(&cylindricalTargets[i]);
-        //     designs[i].addGeometry(&tmc);
-        // }
-        // std::vector<float_vec> hitData;
-        // const int numberOfTrials = 1;
-        // const int numberOfRays = 10000;
-        // for (const auto& d : designs) for (int i = 0; i < numberOfTrials; ++i) hitData.emplace_back(d.target->getLength() / d.source->getLength(), d.traceHitData(numberOfRays));
-        // file.open(outputDataPath + "hits.csv");
-        // for (const auto& p : hitData) file << p.x << "," << p.y << "\n";
-        // file.close();
+        const int numberOfDesigns = 20;
+        std::vector<Design> designs(numberOfDesigns);
+        std::vector<LineSegment> flatTargets;
+        std::vector<Circle> cylindricalTargets;
+        float_type increment = 2 * hl / numberOfDesigns;
+        if (FLAT_SOURCE && !FLAT_TARGET) increment /= PI;
+        else if (!FLAT_SOURCE && FLAT_TARGET) increment *= PI;
+        for (int i = 0; i < numberOfDesigns; ++i) {
+            if (FLAT_TARGET) flatTargets.emplace_back(Type::TARGET, float_vec(0, -(i + 1) * increment), float_vec(0, (i + 1) * increment), float_vec(1, 0), float_vec(1, 0));
+            else cylindricalTargets.emplace_back(Type::TARGET, float_vec(0, 0), (i + 1) * increment);
+        }
+        for (int i = 0; i < numberOfDesigns; ++i) {
+            if (FLAT_SOURCE) designs[i].addGeometry(&flatSource);
+            else designs[i].addGeometry(&cylindricalSource);
+            if (FLAT_TARGET) designs[i].addGeometry(&flatTargets[i]);
+            else designs[i].addGeometry(&cylindricalTargets[i]);
+            designs[i].addGeometry(&tmc);
+        }
+        std::vector<float_vec> hitData;
+        const int numberOfTrials = 1;
+        const int numberOfRays = 10000;
+        for (const auto& d : designs) for (int i = 0; i < numberOfTrials; ++i) hitData.emplace_back(d.target->getLength() / d.source->getLength(), d.traceHitData(numberOfRays));
+        file.open(outputDataPath + "hits.csv");
+        for (const auto& p : hitData) file << p.x << "," << p.y << "\n";
+        file.close();
     }
 
 
