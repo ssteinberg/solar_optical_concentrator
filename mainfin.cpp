@@ -1368,7 +1368,7 @@ int main(int argc, char* argv[]) {
 
         // input
         const bool inv(false);
-        const float_type f1(1), L(2), f2(1), da(0.05), a_max(90 * DEG_TO_RAD), w(1), hl(f1 / 1000);
+        const float_type f1(1), L(4), f2(1), da(0.000001), a_max(90 * DEG_TO_RAD), w(1), hl(f1 / 1000);
         file.open(outputDataPath + "input.csv");
         file << FLAT_SOURCE << "," << FLAT_TARGET << "," << inv << "," << hl << "," << f1 << "," << L << "," << f2 << "," << da << "," << a_max * RAD_TO_DEG << "," << w << "\n";
         file.close();
@@ -1409,7 +1409,7 @@ int main(int argc, char* argv[]) {
         // design.traceSourceRays(outputDataPath, 1);
 
         // phase
-        design.tracePhaseSpace(outputDataPath, 100000);
+        // design.tracePhaseSpace(outputDataPath, 100000);
 
         // hits
         const int numberOfDesigns = 20;
