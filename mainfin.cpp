@@ -1432,7 +1432,7 @@ int main(int argc, char* argv[]) {
         }
         std::vector<float_vec> hitData;
         const int numberOfTrials = 1;
-        const int numberOfRays = 10000;
+        const int numberOfRays = 1000;
         for (const auto& d : designs) for (int i = 0; i < numberOfTrials; ++i) hitData.emplace_back(d.target->getLength() / d.source->getLength(), d.traceHitData(numberOfRays));
         file.open(outputDataPath + "hits.csv");
         for (const auto& p : hitData) file << p.x << "," << p.y << "\n";
