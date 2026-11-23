@@ -1420,7 +1420,9 @@ int main(int argc, char* argv[]) {
         if (FLAT_SOURCE && !FLAT_TARGET) increment /= PI;
         else if (!FLAT_SOURCE && FLAT_TARGET) increment *= PI;
         for (int i = 0; i < numberOfDesigns; ++i) {
-            if (FLAT_TARGET) flatTargets.emplace_back(Type::TARGET, float_vec(0, -(i + 1) * increment), float_vec(0, (i + 1) * increment), float_vec(1, 0), float_vec(1, 0));
+            if (FLAT_TARGET) {
+                flatTargets.emplace_back(Type::TARGET, float_vec(0, -(i + 1) * increment), float_vec(0, (i + 1) * increment), float_vec(1, 0), float_vec(1, 0));
+            }
             else cylindricalTargets.emplace_back(Type::TARGET, float_vec(0, 0), (i + 1) * increment);
         }
         for (int i = 0; i < numberOfDesigns; ++i) {
@@ -1430,12 +1432,23 @@ int main(int argc, char* argv[]) {
             else designs[i].addGeometry(&cylindricalTargets[i]);
             designs[i].addGeometry(&tmc);
         }
-        std::vector<float_vec> hitData;
+        std::vector<std::vector<float_type>> hitData;
         const int numberOfTrials = 1;
-        const int numberOfRays = 1000;
-        for (const auto& d : designs) for (int i = 0; i < numberOfTrials; ++i) hitData.emplace_back(d.target->getLength() / d.source->getLength(), d.traceHitData(numberOfRays));
+        const int numberOfRays = 10000;
+        for (const auto& d : designs) {
+            for (int i = 0; i < numberOfTrials; ++i) {
+                std::vector<float_type> trialData;
+                const float_type trialNormalizedTargetSize = d.target->getLength() / d.source->getLength();
+                const float_type trialHitPercentage = d.traceHitData(numberOfRays);
+                const float_type trialVariance = std::sqrt(trialHitPercentage * (1 - trialHitPercentage) / numberOfRays);
+                trialData.emplace_back(trialNormalizedTargetSize);
+                trialData.emplace_back(trialHitPercentage);
+                trialData.emplace_back(trialVariance);
+                hitData.emplace_back(trialData);
+            }
+        }
         file.open(outputDataPath + "hits.csv");
-        for (const auto& p : hitData) file << p.x << "," << p.y << "\n";
+        for (const auto& p : hitData) file << p[0] << "," << p[1] << "," << p[2] << "\n";
         file.close();
     }
 
