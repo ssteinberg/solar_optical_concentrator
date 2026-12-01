@@ -37,11 +37,11 @@ constexpr float_type EPSILON_OVER_TWO = EPSILON / 2;
 // build system
 constexpr bool TWO_MIRROR_CONCENTRATOR = true;
 constexpr bool PARABOLIC_CONCENTRATOR = false;
-constexpr bool ELLIPTICAL_CONCENTRATOR = false;
+constexpr bool ELLIPTICAL_CONCENTRATOR = true;
 
 // source and target
 constexpr bool FLAT_SOURCE = true;
-constexpr bool FLAT_TARGET = true;
+constexpr bool FLAT_TARGET = false;
 constexpr bool IGNORE_SOURCE = true;
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -1367,8 +1367,8 @@ int main(int argc, char* argv[]) {
         std::ofstream file;
 
         // input
-        const bool inv(false);
-        const float_type f1(1), L(4), f2(1), da(0.000001), a_max(90 * DEG_TO_RAD), w(1), hl(f1 / 1000);
+        const bool inv(true);
+        const float_type f1(1), L(30), f2(1), da(0.000001), a_max(75 * DEG_TO_RAD), w(1), hl(f1 / 1000);
         file.open(outputDataPath + "input.csv");
         file << FLAT_SOURCE << "," << FLAT_TARGET << "," << inv << "," << hl << "," << f1 << "," << L << "," << f2 << "," << da << "," << a_max * RAD_TO_DEG << "," << w << "\n";
         file.close();
@@ -1440,7 +1440,7 @@ int main(int argc, char* argv[]) {
                 std::vector<float_type> trialData;
                 const float_type trialNormalizedTargetSize = d.target->getLength() / d.source->getLength();
                 const float_type trialHitPercentage = d.traceHitData(numberOfRays);
-                const float_type trialVariance = std::sqrt(trialHitPercentage * (1 - trialHitPercentage) / numberOfRays);
+                const float_type trialVariance = trialHitPercentage * (1 - trialHitPercentage) / numberOfRays;
                 trialData.emplace_back(trialNormalizedTargetSize);
                 trialData.emplace_back(trialHitPercentage);
                 trialData.emplace_back(trialVariance);
@@ -1540,12 +1540,23 @@ int main(int argc, char* argv[]) {
             designs[i].addGeometry(&Param);
             designs[i].addGeometry(&Parker);
         }
-        std::vector<float_vec> hitData;
+        std::vector<std::vector<float_type>> hitData;
         const int numberOfTrials = 1;
-        const int numberOfRays = 100000;
-        for (const auto& d : designs) for (int i = 0; i < numberOfTrials; ++i) hitData.emplace_back(d.target->getLength() / d.source->getLength(), d.traceHitData(numberOfRays));
+        const int numberOfRays = 10000;
+        for (const auto& d : designs) {
+            for (int i = 0; i < numberOfTrials; ++i) {
+                std::vector<float_type> trialData;
+                const float_type trialNormalizedTargetSize = d.target->getLength() / d.source->getLength();
+                const float_type trialHitPercentage = d.traceHitData(numberOfRays);
+                const float_type trialVariance = trialHitPercentage * (1 - trialHitPercentage) / numberOfRays;
+                trialData.emplace_back(trialNormalizedTargetSize);
+                trialData.emplace_back(trialHitPercentage);
+                trialData.emplace_back(trialVariance);
+                hitData.emplace_back(trialData);
+            }
+        }
         file.open(outputDataPath + "hits.csv");
-        for (const auto& p : hitData) file << p.x << "," << p.y << "\n";
+        for (const auto& p : hitData) file << p[0] << "," << p[1] << "," << p[2] << "\n";
         file.close();
     }
 
@@ -1631,12 +1642,23 @@ int main(int argc, char* argv[]) {
             else designs[i].addGeometry(&cylindricalTargets[i]);
             designs[i].addGeometry(&Elliot);
         }
-        std::vector<float_vec> hitData;
+        std::vector<std::vector<float_type>> hitData;
         const int numberOfTrials = 1;
-        const int numberOfRays = 100000;
-        for (const auto& d : designs) for (int i = 0; i < numberOfTrials; ++i) hitData.emplace_back(d.target->getLength() / d.source->getLength(), d.traceHitEllipse(numberOfRays));
+        const int numberOfRays = 10000;
+        for (const auto& d : designs) {
+            for (int i = 0; i < numberOfTrials; ++i) {
+                std::vector<float_type> trialData;
+                const float_type trialNormalizedTargetSize = d.target->getLength() / d.source->getLength();
+                const float_type trialHitPercentage = d.traceHitEllipse(numberOfRays);
+                const float_type trialVariance = trialHitPercentage * (1 - trialHitPercentage) / numberOfRays;
+                trialData.emplace_back(trialNormalizedTargetSize);
+                trialData.emplace_back(trialHitPercentage);
+                trialData.emplace_back(trialVariance);
+                hitData.emplace_back(trialData);
+            }
+        }
         file.open(outputDataPath + "hits.csv");
-        for (const auto& p : hitData) file << p.x << "," << p.y << "\n";
+        for (const auto& p : hitData) file << p[0] << "," << p[1] << "," << p[2] << "\n";
         file.close();
     }
 

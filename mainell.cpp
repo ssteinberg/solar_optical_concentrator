@@ -2,16 +2,17 @@
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 
+// g++-16 -std=c++20 -O2 -fopenmp mainfin.cpp
+// g++-16 -std=c++20 -O3 -fopenmp mainfin.cpp
+// g++-16 -std=c++20 -O2 -march=native -fopenmp mainfin.cpp
+// g++-16 -std=c++20 -O3 -march=native -fopenmp mainfin.cpp
+// no major differences from what i can tell ...
+
 // standard library
 #include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
-#include <limits>
-#include <memory>
-#include <ranges>
-#include <tuple>
-#include <vector>
 
 // linear algebra
 #include "linalg.h"
@@ -1257,19 +1258,30 @@ int main(int argc, char* argv[]) {
             designs[i].addGeometry(&ellTgts[i]);
             designs[i].addGeometry(&tmc);
         }
-        std::vector<float_vec> hitData;
+        std::vector<std::vector<float_type>> hitData;
         const int numberOfTrials = 1;
         const int numberOfRays = 10000;
-        for (const auto& d : designs) for (int i = 0; i < numberOfTrials; ++i) hitData.emplace_back(d.target->getLength() / d.source->getLength(), d.traceHitData(numberOfRays));
+        for (const auto& d : designs) {
+            for (int i = 0; i < numberOfTrials; ++i) {
+                std::vector<float_type> trialData;
+                const float_type trialNormalizedTargetSize = d.target->getLength() / d.source->getLength();
+                const float_type trialHitPercentage = d.traceHitData(numberOfRays);
+                const float_type trialVariance = trialHitPercentage * (1 - trialHitPercentage) / numberOfRays;
+                trialData.emplace_back(trialNormalizedTargetSize);
+                trialData.emplace_back(trialHitPercentage);
+                trialData.emplace_back(trialVariance);
+                hitData.emplace_back(trialData);
+            }
+        }
         file.open(outputDataPath + "hits.csv");
-        for (const auto& p : hitData) file << p.x << "," << p.y << "\n";
+        for (const auto& p : hitData) file << p[0] << "," << p[1] << "," << p[2] << "\n";
         file.close();
     }
 
 
 
     // ELLIPTICAL CONCENTRATOR
-    if (false) {
+    if (true) {
 
         // output
         std::string outputDataPath = "dataell/";
@@ -1318,12 +1330,23 @@ int main(int argc, char* argv[]) {
             designs[i].addGeometry(&ellTgts[i]);
             designs[i].addGeometry(&ec);
         }
-        std::vector<float_vec> hitData;
+        std::vector<std::vector<float_type>> hitData;
         const int numberOfTrials = 1;
-        const int numberOfRays = 100000;
-        for (const auto& d : designs) for (int i = 0; i < numberOfTrials; ++i) hitData.emplace_back(d.target->getLength() / d.source->getLength(), d.traceHitEllipse(numberOfRays));
+        const int numberOfRays = 10000;
+        for (const auto& d : designs) {
+            for (int i = 0; i < numberOfTrials; ++i) {
+                std::vector<float_type> trialData;
+                const float_type trialNormalizedTargetSize = d.target->getLength() / d.source->getLength();
+                const float_type trialHitPercentage = d.traceHitEllipse(numberOfRays);
+                const float_type trialVariance = trialHitPercentage * (1 - trialHitPercentage) / numberOfRays;
+                trialData.emplace_back(trialNormalizedTargetSize);
+                trialData.emplace_back(trialHitPercentage);
+                trialData.emplace_back(trialVariance);
+                hitData.emplace_back(trialData);
+            }
+        }
         file.open(outputDataPath + "hits.csv");
-        for (const auto& p : hitData) file << p.x << "," << p.y << "\n";
+        for (const auto& p : hitData) file << p[0] << "," << p[1] << "," << p[2] << "\n";
         file.close();
     }
 
